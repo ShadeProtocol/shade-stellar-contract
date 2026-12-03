@@ -128,7 +128,7 @@ stellar contract info build --wasm onchain.wasm
 
 Expected WASM SHA-256 hashes for each tagged release and deployed network address are published in:
 
-- [Address & Hash Registry](../operations/address-registry.md) — canonical mapping of release tags, WASM hashes, and network contract IDs.
+- [Network environments and deployed addresses](../reference/networks-and-addresses.md) — current network settings, deployment records, and token addresses.
 - [`CHANGELOG.md`](../../CHANGELOG.md) — release history linked to the registry and GitHub Releases (`SHA256SUMS`).
 
 ---
@@ -151,7 +151,7 @@ Treat third-party explorer verification (such as Stellar Expert) as an optional 
 
 ## Related pages
 
-- [Address & Hash Registry](../operations/address-registry.md)
+- [Network environments and deployed addresses](../reference/networks-and-addresses.md)
 - [Releases Runbook](../operations/releases.md)
 - [Deployment Runbook](../operations/deployment.md)
 - [Upgradeability § Versioning and identifying a deployed build](../architecture/upgradeability.md#versioning-and-identifying-a-deployed-build)

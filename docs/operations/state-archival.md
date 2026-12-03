@@ -156,5 +156,5 @@ ADR 0008 records the accepted in-contract strategy, including instance renewal o
 
 - [Storage Model](../architecture/storage-model.md)
 - [ADR 0008: Storage TTL Strategy](../architecture/decisions/0008-storage-ttl-strategy.md)
-- [Address & Hash Registry](address-registry.md)
+- [Network environments and deployed addresses](../reference/networks-and-addresses.md)
 - [Operations index](README.md)

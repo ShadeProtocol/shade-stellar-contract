@@ -16,7 +16,7 @@ Deploy the `shade` hub contract to local, testnet, or mainnet, and bring the dep
 - [ ] Admin address decided (may be the same as the deployer, or a separate address/multisig — see [Admin ownership](../security/admin-and-ownership.md)).
 - [ ] Accepted tokens and their fee rates decided for this environment.
 - [ ] Fiat-priced tokens' oracle contracts identified, if you're using [fiat pricing](../concepts/fiat-pricing-and-oracles.md).
-- [ ] A place to record contract IDs and WASM hashes for this deployment (see [Artifact recording](#artifact-recording)).
+- [ ] A place to record contract IDs and WASM hashes for this deployment; update the [Network environments and deployed addresses registry](../reference/networks-and-addresses.md) after every shared-network deployment.
 
 ## What actually gets deployed
 
@@ -68,6 +68,12 @@ verification status, and ledger information when returned by the Stellar CLI.
 Keep this file with the team's deployment records. Checkpoints are written
 after irreversible deployment/configuration steps so an interrupted run can
 resume from the same record rather than creating another Shade instance.
+
+After a shared Testnet or Mainnet deployment, update the [network and address
+registry](../reference/networks-and-addresses.md) with the verified contract
+IDs, WASM hashes, UTC deployment date, source commit or release tag, and
+accepted token addresses. The local JSON record is not checked in and does not
+replace this update.
 
 On reruns, the runner reuses the recorded contract ID and account WASM hash,
 reads current admin/platform-account/token/fee/oracle state, and submits only
@@ -263,6 +269,10 @@ Operator:                 <name/role>
 Reviewer:                 <name/role>
 Notes:                    <anything that deviated from this runbook and why>
 ```
+
+Publish the verified Mainnet contract ID and artifact metadata in the [network
+and address registry](../reference/networks-and-addresses.md) in the same
+deployment change.
 
 ## Rollback
 
