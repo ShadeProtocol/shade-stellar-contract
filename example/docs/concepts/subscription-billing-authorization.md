@@ -65,6 +65,10 @@ When a charge is attempted and the live allowance is below `plan.amount`:
 
 See [Subscription grace periods and past-due handling](subscription-grace-periods.md) for the full `PastDue`/`Terminated` lifecycle, recovery rules, and the events each transition does (or doesn't) emit.
 
+### Restoring allowance while `PastDue`
+
+`authorize_billing` only accepts subscriptions whose status is `Active`. After a failed charge moves a subscription to `PastDue`, the customer must use the billing token's standard SEP-41 `approve` call directly, with the subscription contract as spender, an allowance sufficient for at least the retry charge, and an unexpired ledger sequence. The keeper can then retry `process_charge` or `process_billing_cycle`; a successful charge returns `Recovered` and changes the status back to `Active`. At that point, the customer can use `authorize_billing` again to authorize later cycles.
+
 ## Effect of `update_plan_amount` on existing allowances
 
 `update_plan_amount(merchant, plan_id, new_amount)` ([`contracts/subscription/src/lib.rs`](../../subscription/src/lib.rs)) only writes `Plan.amount`. It touches no `Subscription` record and makes no token call — every allowance any customer has already granted via `authorize_billing` is completely unaffected by this call, for better or worse:

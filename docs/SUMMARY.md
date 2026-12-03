@@ -72,6 +72,7 @@
   - [Indexing Events](guides/indexing-events.md)
   - [Deploying Ticketing Contracts](guides/deploying-ticketing-contracts.md)
   - [Accounting and Reconciliation](guides/accounting-and-reconciliation.md)
+  - [SaaS Subscriptions](guides/saas-subscriptions.md)
   - [Webhooks](guides/webhooks.md)
 - [Operations](operations/README.md)
   - [Deployment](operations/deployment.md)

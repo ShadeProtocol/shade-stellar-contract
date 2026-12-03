@@ -69,11 +69,13 @@ pub fn enforce_grace(env: Env, sub_id: u64)
 
 ## Recovery
 
-If the customer restores a sufficient token allowance (via `authorize_billing` — see [Subscription billing authorization and allowances](subscription-billing-authorization.md)) before the grace window elapses, the **next** `process_charge`/`process_billing_cycle` call on that subscription:
+If the customer restores a sufficient token allowance before the grace window elapses, the **next** `process_charge`/`process_billing_cycle` call on that subscription:
 
 1. Successfully pulls the charge (`try_pull_charge` finds `allowance >= plan.amount`).
 2. Sets `status = Active`, `last_charged = now`, `past_due_since = 0`.
 3. Returns `ChargeOutcome::Recovered`.
+
+While a subscription is `PastDue`, `authorize_billing` cannot be used because it only accepts `Active` subscriptions. The customer must call the billing token's standard SEP-41 `approve` directly, setting the subscription contract as spender and granting enough allowance for the retry. Once a keeper call returns `Recovered`, the subscription is `Active` again and `authorize_billing` can replenish future cycles. See [Subscription billing authorization and allowances](subscription-billing-authorization.md).
 
 This is the forgiving path's success-from-`PastDue` branch in `step_billing_cycle` ([`contracts/subscription/src/lib.rs`](../../subscription/src/lib.rs)) — the same underlying `try_pull_charge` the `Active` branch uses, just with different bookkeeping around it (`past_due_since` reset, status flip). Repeated failed checks during the window do **not** reset or extend `past_due_since`: the deadline is fixed the moment grace begins, not a rolling window that restarts on every poke (`test_past_due_within_grace_keeps_state_unchanged_when_still_short`).
 
@@ -118,7 +120,7 @@ Every rule above is backed by a specific test in [`contracts/subscription/src/te
 
 ## Related pages
 
-- [Subscription billing authorization and allowances](subscription-billing-authorization.md) — how `authorize_billing` and a restored allowance drive recovery.
+- [Subscription billing authorization and allowances](subscription-billing-authorization.md) — allowance management, including the direct token approval needed to recover from `PastDue`.
 - [Subscription contract reference](../contracts/subscription.md) — full type, function, and error listing, including the transition reference table this page's diagram is drawn from.
 - [Billing Keeper Operator Guide](../operations/billing-keeper.md) — the off-chain process that actually calls `process_charge`/`process_billing_cycle` and reacts to `ChargeOutcome`.
 - [Events reference § `subscription` contract](../../../docs/reference/events.md#subscription-contract) — `SubRenewed`/`SubExpired` alongside every other event in the workspace.
