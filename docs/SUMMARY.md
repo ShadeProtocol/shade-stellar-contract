@@ -70,6 +70,7 @@
   - [E-commerce Checkout](guides/ecommerce-checkout.md)
   - [Contract Bindings](guides/contract-bindings.md)
   - [Indexing Events](guides/indexing-events.md)
+  - [Marketplace Escrow Integration](guides/marketplace-escrow.md)
   - [Deploying Ticketing Contracts](guides/deploying-ticketing-contracts.md)
   - [Accounting and Reconciliation](guides/accounting-and-reconciliation.md)
   - [Webhooks](guides/webhooks.md)
