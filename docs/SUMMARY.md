@@ -69,6 +69,7 @@
   - [Accepting Payments](guides/accepting-payments.md)
   - [E-commerce Checkout](guides/ecommerce-checkout.md)
   - [Contract Bindings](guides/contract-bindings.md)
+  - [Reading State via Stellar RPC](guides/reading-state-via-rpc.md)
   - [Indexing Events](guides/indexing-events.md)
   - [Deploying Ticketing Contracts](guides/deploying-ticketing-contracts.md)
   - [Accounting and Reconciliation](guides/accounting-and-reconciliation.md)
