@@ -74,6 +74,7 @@
   - [Accounting and Reconciliation](guides/accounting-and-reconciliation.md)
   - [Webhooks](guides/webhooks.md)
 - [Operations](operations/README.md)
+  - [Mainnet Readiness Checklist](operations/mainnet-readiness.md)
   - [Deployment](operations/deployment.md)
   - [Address & Hash Registry](operations/address-registry.md)
   - [State Archival and TTL Extension](operations/state-archival.md)
