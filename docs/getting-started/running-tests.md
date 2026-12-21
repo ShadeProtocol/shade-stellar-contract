@@ -14,7 +14,7 @@ Tests compile and run against the **native** build, not WASM. You do not need th
 cargo test --workspace --all-features
 ```
 
-This is exactly what CI runs ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). The `example/` workspace is not included. `--all-features` matters: each contract crate enables the SDK's `testutils` feature through its `[dev-dependencies]`, and helpers like `Address::generate` and `env.mock_all_auths()` do not exist without it.
+This is exactly what CI runs ([.github/workflows/ci.yml](../../.github/workflows/ci.yml)). The `example/` workspace is not included. `--all-features` matters: each contract crate enables the SDK's `testutils` feature through its `[dev-dependencies]`, and helpers like `Address::generate` and `env.mock_all_auths()` do not exist without it.
 
 The [`Makefile`](../../Makefile) wraps this as `make test`.
 
@@ -55,6 +55,7 @@ cargo test -p shade tests::test_upgrade::test_state_persists_after_upgrade -- --
 For crates using the `tests/` directory layout, each file is its own binary and `--test` selects it by file stem:
 
 ```bash
+cargo test -p shade --test <test-file-stem>
 ```
 
 ### Useful flags
@@ -67,13 +68,40 @@ For crates using the `tests/` directory layout, each file is its own binary and 
 | `--no-fail-fast` | Keeps going after a crate fails, so you see every failure in one run. |
 | `-- --test-threads=1` | Serializes tests; useful when you are reading interleaved output. |
 
+## Test fixtures
+
+### The account WASM fixture
+
+`shade`'s tests deploy merchant accounts from the committed fixture `contracts/shade/src/tests/fixtures/account.wasm`. That file is built from the `account` contract source by `make fixtures` and is committed to the repository.
+
+If the committed fixture falls behind the `account` source, tests run without `cargo test` may exercise old account code and see different results from CI. CI guards against this by rebuilding the fixture and failing if the build produces a different file.
+
+**Before running the test suite locally, and whenever you change the `account` contract, run:**
+
+```bash
+make fixtures
+```
+
+Then commit the updated `contracts/shade/src/tests/fixtures/account.wasm` alongside your source changes. CI runs `make fixtures` and fails with a diff if the committed fixture does not match the current `account` source, so a stale fixture will block the pull request.
+
+To check locally without running the whole suite:
+
+```bash
+make fixtures
+git diff --exit-code contracts/shade/src/tests/fixtures/account.wasm
+```
+
+If the diff is empty, the committed fixture is up to date. If not, run `make fixtures` and commit the result.
+
+> **Note:** The fixture build is expected to be byte-for-byte reproducible across CI and local machines. If your local build produces a different file for the same source, check that your Rust toolchain matches the one pinned in the repository before committing.
+
 ## Test layout
 
 Tests live inside each crate.
 
 ### In-crate unit tests (`src/tests/mod.rs`)
 
-Test modules live inside the crate's own source tree and are compiled as part of the crate under `#[cfg(test)]`. They can reach private items, internal components, and storage keys directly.
+Test modules live inside the crate's own source tree and are compiled as part of the crate under `#[cfg(test)]. They can reach private items, internal components, and storage keys directly.
 
 Both crates use this layout.
 
@@ -85,7 +113,7 @@ It has three levels. The crate root declares the module:
 pub mod tests;
 ```
 
-[`contracts/shade/src/tests/mod.rs`](../../contracts/shade/src/tests/mod.rs) then declares every test file:
+[`contracts/shade/src/tests/mod.rs]([../../contracts/shade/src/tests/mod.rs) then declares every test file:
 
 ```rust
 pub mod test;
@@ -125,7 +153,7 @@ Files land under a `test_snapshots/` directory at the crate root, with the test'
 contracts/shade/test_snapshots/tests/test_upgrade/test_state_persists_after_upgrade.1.json
 ```
 
-The trailing number distinguishes multiple `Env` instances created within one test. Running with `-- --nocapture` prints a `Writing test snapshot file for test …` line per file written.
+The trailing number distinguishes multiple `Env` instances created within one test. Running with `-- --nocapture prints a `Writing test snapshot file for test …` line per file written.
 
 ### What they capture
 
@@ -139,7 +167,7 @@ A snapshot with none of those three is skipped, so a test that only reads a gett
 
 ### Whether to commit them
 
-**Not in this repository.** [`.gitignore`](../../.gitignore) ignores them workspace-wide:
+**Not in this repository.** [.gitignore](../../.gitignore) ignores them workspace-wide:
 
 ```text
 # Test snapshots
@@ -269,7 +297,7 @@ Here `malicious` really does sign the call, so the test proves the contract's ow
 
 ### Asserting on expected panics and errors
 
-Two forms, and they are not interchangeable.
+I Two forms, and they are not interchangeable.
 
 **`#[should_panic]`** asserts the whole call traps, matching on the rendered host error. The number is the discriminant from that crate's error enum ([`contracts/shade/src/errors.rs`](../../contracts/shade/src/errors.rs)):
 
@@ -294,78 +322,5 @@ fn test_initialize_twice() {
 use crate::errors::ContractError;
 
 let expected_error =
-    soroban_sdk::Error::from_contract_error(ContractError::NotAuthorized as u32);
-
-let add_result = client.try_add_accepted_token(&non_admin, &token);
-assert!(matches!(add_result, Err(Ok(err)) if err == expected_error));
-
-client.add_accepted_token(&admin, &token);
-let remove_result = client.try_remove_accepted_token(&non_admin, &token);
-assert!(matches!(remove_result, Err(Ok(err)) if err == expected_error));
-assert!(client.is_accepted_token(&token));
+    soroban_sdk:Error::from_contract_error(ContractError::NotAuthorized as u32);
 ```
-
-The nesting reads: the outer `Err` means the invocation failed; the inner `Ok(err)` means it failed with a recognized contract error rather than an unrecognized host error. Prefer this form — it survives renumbering of the error enum, and it lets one test cover several rejection paths.
-
-### Asserting on events
-
-Import the `Events` testutils trait and read `env.events().all()`. Events are appended in order, so the event you just triggered is the last entry:
-
-```rust
-// contracts/shade/src/tests/test_upgrade.rs
-use soroban_sdk::testutils::Events as _;
-
-fn assert_latest_upgrade_event(
-    env: &Env,
-    contract_id: &Address,
-    expected_hash: &BytesN<32>,
-    expected_timestamp: u64,
-) {
-    let events = env.events().all();
-    assert!(!events.is_empty());
-
-    let (event_contract_id, topics, data) = events.get(events.len() - 1).unwrap();
-    assert_eq!(event_contract_id, contract_id.clone());
-    assert_eq!(topics.len(), 1);
-
-    let event_name: Symbol = topics.get(0).unwrap().try_into_val(env).unwrap();
-    assert_eq!(event_name, Symbol::new(env, "contract_upgraded_event"));
-
-    let data_map: Map<Symbol, Val> = data.try_into_val(env).unwrap();
-    let hash_val = data_map.get(Symbol::new(env, "new_wasm_hash")).unwrap();
-    let timestamp_val = data_map.get(Symbol::new(env, "timestamp")).unwrap();
-
-    let hash_in_event: BytesN<32> = hash_val.try_into_val(env).unwrap();
-    let timestamp_in_event: u64 = timestamp_val.try_into_val(env).unwrap();
-
-    assert_eq!(hash_in_event, expected_hash.clone());
-    assert_eq!(timestamp_in_event, expected_timestamp);
-}
-```
-
-Three things to copy from this helper:
-
-- Each tuple is `(contract_id, topics, data)`. Assert on the contract id too — a cross-contract call emits events from more than one address.
-- The topic is the event name as a `Symbol`. `#[contractevent]` derives it from the struct name in snake case, so `ContractUpgradedEvent` publishes under `contract_upgraded_event`.
-- The payload is a `Map<Symbol, Val>` keyed by the struct's field names. Convert each field with `try_into_val` and compare against a typed value, never against a string.
-
-Factor this into a `fn assert_latest_*_event` helper at the top of the module when more than one test in the file checks the same event.
-
-### Checklist for adding a test module
-
-- [ ] File is named `test_<subject>.rs` and lives in the layout the crate uses.
-- [ ] In-crate files begin with `#![cfg(test)]`.
-- [ ] `pub mod test_<subject>;` added to the crate's `src/tests/mod.rs` (in-crate layout only).
-- [ ] Shared setup is a private `fn setup_*` helper, not copy-pasted per test.
-- [ ] `env.mock_all_auths()` used only where authorization is not the subject; negative auth tests use `mock_auths` or no mocking.
-- [ ] Failure cases assert a named `ContractError` via `try_*`, or a `#[should_panic]` string with the matching discriminant.
-- [ ] Emitted events are asserted by name and field, not just counted.
-- [ ] `cargo test -p <crate>` passes, and `cargo fmt --all` and `cargo clippy --workspace --all-features -- -D warnings` are clean.
-- [ ] No `test_snapshots/` file staged in the commit.
-
-## Next steps
-
-- [Building the Contracts](building.md) — turning a passing test run into a deployable WASM.
-- [Contributing guidelines](../../CONTRIBUTING.md) — commit format and the PR checklist.
-
-← [Back to Getting Started](README.md)

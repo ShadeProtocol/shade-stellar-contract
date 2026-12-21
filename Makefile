@@ -28,7 +28,7 @@ STELLAR_DIR = .stellar
 
 .PHONY: help build test optimize clean fmt lint fixtures \
 	deploy-shade deploy-account deploy-all \
-	init-shade \
+	init-shade check-fixtures \
 	pause-shade unpause-shade upgrade-shade \
 	check-admin check-network docs docs-serve docs-check
 
@@ -81,6 +81,14 @@ fmt: ## Format code
 fixtures: ## Rebuild the account WASM fixture used by shade's tests
 	@cargo build -p account --target wasm32v1-none --release
 	@cp target/wasm32v1-none/release/account.wasm contracts/shade/src/tests/fixtures/account.wasm
+
+check-fixtures: ## Verify the committed account WASM fixture matches the account source
+	@$(MAKE) fixtures
+	@if ! git diff --exit-code contracts/shade/src/tests/fixtures/account.wasm; then \
+		echo "Error: contracts/shade/src/tests/fixtures/account.wasm is stale."; \
+		echo "Run 'make fixtures' and commit the result."; \
+		exit 1; \
+	fi
 
 lint: ## Run clippy linter
 	@echo "Running clippy..."
@@ -253,5 +261,5 @@ docs-serve: ## Preview the docs site locally
 docs-check: ## Run docs link checks
 	@lychee --config lychee.toml docs README.md CONTRIBUTING.md
 
-ci: lint test build ## CI pipeline (lint, test, build)
+ci: lint check-fixtures test build ## CI pipeline (lint, fixtures check, test, build)
 	@echo "CI pipeline complete!"
