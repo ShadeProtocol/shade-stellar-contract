@@ -44,6 +44,14 @@ jobs:
       - name: Rebuild account fixture
         run: make fixtures
 
+      - name: Verify account fixture is committed
+        run: |
+          if ! git diff --exit-code -- contracts/shade/src/tests/fixtures/account.wasm >/dev/null; then
+            echo "::error file=contracts/shade/src/tests/fixtures/account.wasm::The committed account.wasm fixture is stale. Run 'make fixtures' and commit the regenerated file."
+            echo "The account fixture differs from the artifact built from this commit. Run 'make fixtures' locally, then commit contracts/shade/src/tests/fixtures/account.wasm."
+            exit 1
+          fi
+
       - name: Run tests
         run: cargo test --workspace --all-features
       

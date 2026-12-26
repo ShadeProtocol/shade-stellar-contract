@@ -8,6 +8,20 @@ This page assumes you have a working toolchain — see [Prerequisites and Local 
 
 Tests compile and run against the **native** build, not WASM. You do not need the `wasm32-unknown-unknown` target to run them.
 
+### Keep the account fixture up to date
+
+Shade tests deploy the committed account contract fixture at
+[`contracts/shade/src/tests/fixtures/account.wasm`](../../contracts/shade/src/tests/fixtures/account.wasm).
+When the account contract changes, regenerate the fixture before running or committing tests:
+
+```bash
+make fixtures
+git add contracts/shade/src/tests/fixtures/account.wasm
+```
+
+CI rebuilds the fixture and fails if the committed file changes. If CI reports that the fixture is
+stale, run `make fixtures`, commit the regenerated `account.wasm`, and push the commit again.
+
 ### Everything
 
 ```bash
